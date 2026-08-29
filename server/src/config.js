@@ -17,6 +17,11 @@ export const config = {
     .map((value) => value.trim())
     .filter(Boolean),
   publicAppUrl: process.env.PUBLIC_APP_URL?.trim() || 'http://localhost:5173',
+  email: {
+    brevoApiKey: process.env.BREVO_API_KEY?.trim(),
+    fromAddress: process.env.EMAIL_FROM?.trim(),
+    fromName: process.env.EMAIL_FROM_NAME?.trim() || 'Shop Ledger',
+  },
   smtp: {
     host: process.env.SMTP_HOST?.trim(),
     port: Number(process.env.SMTP_PORT) || 587,
