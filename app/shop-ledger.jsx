@@ -6,8 +6,9 @@ import AuthScreen from './auth-screen';
 import BillingPanel from './billing-panel';
 import ContactsPanel from './contacts-panel';
 import InventoryPanel from './inventory-panel';
+import ProfilePanel from './profile-panel';
 import PurchasesPanel from './purchases-panel';
-import { apiRequest, currentUser, getToken, logoutUser } from './api-client';
+import { apiRequest, currentUser, getShopProfile, getToken, logoutUser } from './api-client';
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Credit'];
 const EXPENSE_CATEGORIES = ['Stock', 'Rent', 'Electricity', 'Salary', 'Other'];
@@ -16,13 +17,18 @@ const TARGET_KEY = 'shop-ledger:daily-target';
 const LANGUAGE_KEY = 'shop-ledger:language';
 const GITHUB_URL = 'https://github.com/aashikaanbu-hue/shop-ledger';
 const DEPLOYMENT_URL = 'https://shop-ledger-aashika-preview.steady-maple-2885.chatgpt.site';
+const DEFAULT_PROFILE = {
+  shopName: 'Shop Ledger', ownerName: '', address: '', phone: '', email: '', gstin: '',
+  invoicePrefix: 'INV', defaultTaxRate: 0, currency: 'INR',
+  invoiceFooter: 'Thank you for your business.', logoDataUrl: '',
+};
 
 const COPY = {
   en: {
     appName: 'Shop Ledger', today: 'Today', streak: 'day profit streak', live: 'LIVE',
     sales: 'Sales', expenses: 'Expenses', netProfit: 'Net profit', netLoss: 'Net loss',
     profitMargin: 'Profit margin', target: "TODAY'S SALES TARGET", of: 'of',
-    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', contacts: 'Customers & suppliers', purchases: 'Purchases', insights: 'Dashboard', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
+    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', contacts: 'Customers & suppliers', purchases: 'Purchases', insights: 'Dashboard', reports: 'Reports', settings: 'Shop settings', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
     moneyIn: 'Money in — sale', moneyOut: 'Money out — expense', quickAmount: 'Quick amount:',
     amount: 'Amount in ₹', note: 'Note (optional)', update: 'Update entry', add: 'Add entry',
     search: 'Search notes, method, category…', all: 'All', anyTime: 'Any time', todayFilter: 'Today',
@@ -47,7 +53,7 @@ const COPY = {
     appName: 'கடை கணக்கு', today: 'இன்று', streak: 'நாள் லாபத் தொடர்', live: 'நேரலை',
     sales: 'விற்பனை', expenses: 'செலவுகள்', netProfit: 'நிகர லாபம்', netLoss: 'நிகர இழப்பு',
     profitMargin: 'லாப விகிதம்', target: 'இன்றைய விற்பனை இலக்கு', of: '/',
-    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', contacts: 'வாடிக்கையாளர் & சப்ளையர்', purchases: 'கொள்முதல்', insights: 'டாஷ்போர்டு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
+    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', contacts: 'வாடிக்கையாளர் & சப்ளையர்', purchases: 'கொள்முதல்', insights: 'டாஷ்போர்டு', reports: 'அறிக்கைகள்', settings: 'கடை அமைப்புகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
     moneyIn: 'வரவு — விற்பனை', moneyOut: 'செலவு — வெளியேற்றம்', quickAmount: 'விரைவு தொகை:',
     amount: 'தொகை ₹', note: 'குறிப்பு (விருப்பம்)', update: 'பதிவைப் புதுப்பிக்கவும்', add: 'பதிவைச் சேர்க்கவும்',
     search: 'குறிப்பு, முறை, வகை தேடுக…', all: 'அனைத்தும்', anyTime: 'எந்த நேரமும்', todayFilter: 'இன்று',
@@ -137,16 +143,16 @@ function periodLabel(mode, value, language = 'en') {
     : { month: 'long', year: 'numeric' });
 }
 
-function BrandLogo() {
+function BrandLogo({ src }) {
   return (
     <div className="ll-logo" aria-label="Shop Ledger logo">
-      <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+      {src ? <img src={src} alt="Shop logo" /> : <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
         <rect x="8" y="5" width="48" height="54" rx="13" fill="#173f35" />
         <path d="M19 18h25M19 26h14" stroke="#fff4d6" strokeWidth="4" strokeLinecap="round" />
         <circle cx="23" cy="42" r="9" fill="#f5b942" />
         <text x="23" y="46" textAnchor="middle" fontSize="13" fontWeight="800" fill="#173f35">₹</text>
         <path d="M36 47l5-6 5 3 5-10" fill="none" stroke="#78d6a4" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      </svg>}
     </div>
   );
 }
@@ -165,6 +171,7 @@ export default function ShopLedger() {
   const [clock, setClock] = useState('');
   const [dateLabel, setDateLabel] = useState('');
   const [language, setLanguage] = useState('en');
+  const [profile, setProfile] = useState(DEFAULT_PROFILE);
 
   const [type, setType] = useState('sale');
   const [amount, setAmount] = useState('');
@@ -257,6 +264,17 @@ export default function ShopLedger() {
   }, [session?.id, language]);
 
   useEffect(() => {
+    let cancelled = false;
+    if (!session?.id) {
+      return () => { cancelled = true; };
+    }
+    getShopProfile()
+      .then((value) => { if (!cancelled) setProfile({ ...DEFAULT_PROFILE, ...value }); })
+      .catch(() => { if (!cancelled) setProfile(DEFAULT_PROFILE); });
+    return () => { cancelled = true; };
+  }, [session?.id]);
+
+  useEffect(() => {
     const updateClock = () => {
       const now = new Date();
       const locale = language === 'ta' ? 'ta-IN' : 'en-IN';
@@ -278,6 +296,8 @@ export default function ShopLedger() {
     logoutUser();
     setSession(null);
     setEntries([]);
+    setProfile(DEFAULT_PROFILE);
+    setTab('ledger');
     resetForm();
   }
 
@@ -560,6 +580,7 @@ export default function ShopLedger() {
         .ll-logo { width: 52px; height: 52px; flex: 0 0 52px; filter: drop-shadow(0 6px 10px rgba(23,63,53,.22)); transition: transform .25s ease; }
         .ll-logo:hover { transform: rotate(-3deg) scale(1.04); }
         .ll-logo svg { width: 100%; height: 100%; display: block; }
+        .ll-logo img { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 13px; background: ${c.inputBg}; }
         .ll-language { min-width: 58px; padding: 0 11px !important; font-weight: 700; font-size: .72rem !important; }
         .ll-btn { transition: transform .18s ease, filter .18s ease, box-shadow .18s ease; }
         .ll-btn:hover { transform: translateY(-2px); filter: brightness(1.04); }
@@ -695,6 +716,25 @@ export default function ShopLedger() {
         .ll-analytics-table-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; align-items: start; }
         .ll-analytics-table-grid .ll-report-table { min-width: 430px; }
         .ll-analytics-table-grid td small { display: block; color: ${c.textSoft}; margin-top: 2px; font-size: .65rem; }
+        .ll-profile-grid { display: grid; grid-template-columns: minmax(560px, 1.25fr) minmax(340px, .75fr); gap: 1rem; align-items: start; }
+        .ll-logo-editor { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+        .ll-logo-preview { width: 76px; height: 76px; border: 1px dashed ${c.border}; border-radius: 16px; display: grid; place-items: center; overflow: hidden; background: ${c.inputBg}; color: ${c.textSoft}; font-size: .7rem; }
+        .ll-logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+        .ll-upload-button { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid ${c.border}; background: ${c.inputBg}; color: ${c.text}; border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: .74rem; font-weight: 700; }
+        .ll-upload-button input { display: none; }
+        .ll-profile-preview { border: 1px solid ${c.border}; border-radius: 16px; padding: 1rem; background: ${c.card}; position: sticky; top: 1rem; }
+        .ll-paper-preview { background: #fffdf6; color: #292117; border: 1px solid #e2d4b9; border-radius: 12px; padding: 1rem; box-shadow: 0 12px 30px rgba(47,39,24,.1); }
+        .ll-paper-head { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .8rem; border-bottom: 2px solid #2f6b45; }
+        .ll-paper-brand { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; }
+        .ll-paper-brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 9px; }
+        .ll-paper-brand strong, .ll-paper-brand small { display: block; }
+        .ll-paper-brand small { margin-top: 3px; white-space: pre-line; color: #6b5f45; font-size: .64rem; }
+        .ll-paper-contact { text-align: right; font-size: .63rem; line-height: 1.55; color: #6b5f45; }
+        .ll-paper-preview table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .68rem; }
+        .ll-paper-preview th, .ll-paper-preview td { text-align: left; padding: 7px 4px; border-bottom: 1px solid #e7dcc6; }
+        .ll-paper-preview th:last-child, .ll-paper-preview td:last-child { text-align: right; }
+        .ll-paper-total { display: flex; justify-content: space-between; border-top: 2px solid #2f6b45; padding-top: .7rem; font: 600 .8rem 'IBM Plex Mono'; }
+        .ll-paper-preview footer { text-align: center; color: #6b5f45; font-size: .62rem; margin-top: 1.1rem; }
         @media (max-width: 1100px) {
           .ll-landscape-grid { grid-template-columns: 1fr; }
           .ll-entry-scroll { max-height: none; }
@@ -704,6 +744,8 @@ export default function ShopLedger() {
           .ll-commerce-table-card, .ll-invoice-history { max-height: none; }
           .ll-analytics-chart-grid { grid-template-columns: 1fr; }
           .ll-analytics-table-grid { grid-template-columns: 1fr; }
+          .ll-profile-grid { grid-template-columns: 1fr; }
+          .ll-profile-preview { position: static; }
         }
         @media (max-width: 700px) {
           .ll-page { padding: 0 !important; }
@@ -725,6 +767,8 @@ export default function ShopLedger() {
           .ll-profit-hero { grid-template-columns: 1fr; }
           .ll-analytics-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
           .ll-analytics-filter { align-items: stretch; }
+          .ll-paper-head { flex-direction: column; }
+          .ll-paper-contact { text-align: left; }
         }
       `}</style>
 
@@ -733,9 +777,9 @@ export default function ShopLedger() {
 
         <div className="ll-main" style={{ flex: 1, minWidth: 0, padding: '1.4rem 1.5rem 1.8rem' }}>
           <header className="ll-header" style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: '1.25rem' }}>
-            <BrandLogo />
+            <BrandLogo src={profile.logoDataUrl} />
             <div style={{ flex: 1 }}>
-              <h1 style={{ fontFamily: language === 'ta' ? "'Noto Sans Tamil', sans-serif" : "'Fraunces', serif", fontSize: '1.7rem', fontWeight: 600, margin: 0, color: c.ink }}>{t.appName}</h1>
+              <h1 style={{ fontFamily: language === 'ta' ? "'Noto Sans Tamil', sans-serif" : "'Fraunces', serif", fontSize: '1.7rem', fontWeight: 600, margin: 0, color: c.ink }}>{profile.shopName || t.appName}</h1>
               <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: c.textSoft }}>
                 {t.today}: <span style={{ color: todayNet >= 0 ? c.green : c.red, fontWeight: 600 }}>{todayNet >= 0 ? '+' : '−'}{formatRupee(Math.abs(todayNet))}</span>
                 {streak > 0 && <span> · {streak} {t.streak} 🔥</span>}
@@ -808,6 +852,7 @@ export default function ShopLedger() {
             <button className={`ll-tab ${tab === 'purchases' ? 'active' : ''}`} onClick={() => setTab('purchases')}>{t.purchases}</button>
             <button className={`ll-tab ${tab === 'insights' ? 'active' : ''}`} onClick={() => setTab('insights')}>{t.insights}</button>
             <button className={`ll-tab ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>{t.reports}</button>
+            <button className={`ll-tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}>⚙ {t.settings}</button>
             <div style={{ flex: 1 }} />
             <button className="ll-tab" onClick={exportCsv}>{t.export}</button>
           </div>
@@ -923,13 +968,15 @@ export default function ShopLedger() {
           ) : tab === 'inventory' ? (
             <InventoryPanel colors={c} language={language} notify={showToast} />
           ) : tab === 'billing' ? (
-            <BillingPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
+            <BillingPanel key={profile.defaultTaxRate} colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} profile={profile} />
           ) : tab === 'contacts' ? (
             <ContactsPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
           ) : tab === 'purchases' ? (
             <PurchasesPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
           ) : tab === 'insights' ? (
             <AdvancedDashboard colors={c} language={language} />
+          ) : tab === 'settings' ? (
+            <ProfilePanel key={`${profile.id || 'profile'}-${profile.updatedAt || ''}`} colors={c} language={language} profile={profile} onProfileChange={setProfile} notify={showToast} />
           ) : (
             <section className="ll-report">
               <div className="ll-report-head">

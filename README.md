@@ -27,6 +27,8 @@ Node.js, Express, and MongoDB Atlas.
 - Analytics CSV export and printable PDF business report
 - Sales targets, profit margin, charts, dark mode, and English/Tamil UI
 - Forgot-password email flow
+- Account-wise shop profile with logo, address, contact, GSTIN, and invoice defaults
+- Custom invoice prefix, default tax, and branded printable/PDF invoices
 - Responsive landscape and mobile layouts
 
 ## Project structure
@@ -115,6 +117,8 @@ Open `http://localhost:5173`.
 - `POST /api/purchases`
 - `DELETE /api/purchases/:id`
 - `GET /api/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD`
+- `GET /api/profile`
+- `PUT /api/profile`
 
 ## Security
 

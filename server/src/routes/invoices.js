@@ -15,6 +15,18 @@ function money(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
 }
 
+function shopSnapshot(profile) {
+  return {
+    shopName: profile?.shopName || 'Shop Ledger',
+    ownerName: profile?.ownerName || '',
+    address: profile?.address || '',
+    phone: profile?.phone || '',
+    email: profile?.email || '',
+    gstin: profile?.gstin || '',
+    invoiceFooter: profile?.invoiceFooter || 'Thank you for your business.',
+  };
+}
+
 function serialize(invoice) {
   return {
     id: invoice._id.toString(),
@@ -38,6 +50,7 @@ function serialize(invoice) {
     grossProfit: Number(invoice.grossProfit),
     paymentMethod: invoice.paymentMethod,
     note: invoice.note || '',
+    shopProfile: invoice.shopProfile || null,
     date: invoice.date,
     createdAt: invoice.createdAt,
   };
@@ -88,6 +101,10 @@ router.post('/', async (request, response, next) => {
     let createdTransaction;
     await session.withTransaction(async () => {
       const database = getDatabase();
+      const shopProfile = await database.collection('shopProfiles').findOne(
+        { userId: request.user._id },
+        { session },
+      );
       const customer = validated.customerId
         ? await database.collection('customers').findOne(
           { _id: validated.customerId, userId: request.user._id },
@@ -135,7 +152,8 @@ router.post('/', async (request, response, next) => {
         { $inc: { sequence: 1 } },
         { upsert: true, returnDocument: 'after', session },
       );
-      const invoiceNumber = `INV-${String(counter.sequence).padStart(5, '0')}`;
+      const invoicePrefix = shopProfile?.invoicePrefix || 'INV';
+      const invoiceNumber = `${invoicePrefix}-${String(counter.sequence).padStart(5, '0')}`;
       const now = new Date();
       const invoice = {
         userId: request.user._id,
@@ -153,6 +171,7 @@ router.post('/', async (request, response, next) => {
         grossProfit,
         paymentMethod: validated.paymentMethod,
         note: String(request.body.note || '').trim().slice(0, 300),
+        shopProfile: shopSnapshot(shopProfile),
         date: validated.date,
         createdAt: now,
         updatedAt: now,

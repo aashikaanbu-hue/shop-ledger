@@ -17,6 +17,7 @@ export async function connectDatabase() {
 
   await Promise.all([
     database.collection('users').createIndex({ email: 1 }, { unique: true }),
+    database.collection('shopProfiles').createIndex({ userId: 1 }, { unique: true }),
     database.collection('transactions').createIndex({ userId: 1, date: -1 }),
     database.collection('products').createIndex({ userId: 1, name: 1 }),
     database.collection('products').createIndex(

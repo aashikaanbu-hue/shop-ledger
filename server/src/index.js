@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import customerRoutes from './routes/customers.js';
 import invoiceRoutes from './routes/invoices.js';
 import productRoutes from './routes/products.js';
+import profileRoutes from './routes/profile.js';
 import purchaseRoutes from './routes/purchases.js';
 import supplierRoutes from './routes/suppliers.js';
 import transactionRoutes from './routes/transactions.js';
@@ -21,13 +22,14 @@ app.use(cors({
     return callback(new Error('Origin is not allowed.'));
   },
 }));
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '384kb' }));
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/profile', profileRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/purchases', purchaseRoutes);
 app.use('/api/suppliers', supplierRoutes);

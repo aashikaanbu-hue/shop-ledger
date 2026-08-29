@@ -72,6 +72,19 @@ export function logoutUser() {
   saveToken(null);
 }
 
+export async function getShopProfile() {
+  const result = await apiRequest('/profile');
+  return result.profile;
+}
+
+export async function updateShopProfile(profile) {
+  const result = await apiRequest('/profile', {
+    method: 'PUT',
+    body: JSON.stringify(profile),
+  });
+  return result.profile;
+}
+
 export async function listProducts() {
   const result = await apiRequest('/products');
   return result.products || [];

@@ -47,18 +47,28 @@ function escapeHtml(value) {
   }[character]));
 }
 
-function printInvoice(invoice) {
+function printInvoice(invoice, currentProfile = {}) {
   const popup = window.open('', '_blank', 'width=760,height=900');
   if (!popup) return;
   popup.opener = null;
+  const branding = {
+    ...currentProfile,
+    ...(invoice.shopProfile || {}),
+    logoDataUrl: currentProfile.logoDataUrl || '',
+  };
+  const shopName = branding.shopName || 'Shop Ledger';
+  const contactLine = [branding.phone, branding.email].filter(Boolean).map(escapeHtml).join(' · ');
+  const logo = branding.logoDataUrl
+    ? `<img src="${escapeHtml(branding.logoDataUrl)}" alt="" style="width:58px;height:58px;object-fit:contain;border-radius:10px">`
+    : '<div style="width:52px;height:52px;border-radius:12px;background:#173f35;color:#f5b942;display:grid;place-items:center;font-size:24px;font-weight:800">₹</div>';
   const rows = invoice.items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${item.quantity}</td><td>${escapeHtml(rupee(item.unitPrice))}</td><td>${escapeHtml(rupee(item.lineTotal))}</td></tr>`).join('');
   popup.document.write(`<!doctype html><html><head><title>${escapeHtml(invoice.invoiceNumber)}</title><style>
-    body{font-family:Arial,sans-serif;color:#241f16;margin:36px}h1{margin:0;color:#2f6b45}.top{display:flex;justify-content:space-between;border-bottom:2px solid #2f6b45;padding-bottom:18px;margin-bottom:20px}.muted{color:#6b5f45;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd}th{font-size:12px;text-transform:uppercase;color:#6b5f45}.totals{margin:22px 0 0 auto;width:300px}.totals div{display:flex;justify-content:space-between;padding:7px}.grand{font-size:19px;font-weight:700;border-top:2px solid #241f16}.thanks{text-align:center;margin-top:50px;color:#6b5f45}@media print{button{display:none}}
-  </style></head><body><div class="top"><div><h1>Shop Ledger</h1><div class="muted">Simple accounts. Clear decisions.</div></div><div><strong>${escapeHtml(invoice.invoiceNumber)}</strong><div class="muted">${escapeHtml(new Date(invoice.date).toLocaleDateString('en-IN'))}</div></div></div><p><strong>Bill to:</strong> ${escapeHtml(invoice.customerName)}${invoice.customerPhone ? `<br><span class="muted">${escapeHtml(invoice.customerPhone)}</span>` : ''}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div><span>Subtotal</span><strong>${escapeHtml(rupee(invoice.subtotal))}</strong></div><div><span>Discount</span><strong>−${escapeHtml(rupee(invoice.discount))}</strong></div><div><span>Tax (${invoice.taxRate}%)</span><strong>${escapeHtml(rupee(invoice.taxAmount))}</strong></div><div class="grand"><span>Grand total</span><strong>${escapeHtml(rupee(invoice.total))}</strong></div></div><p class="muted"><strong>Payment:</strong> ${escapeHtml(invoice.paymentMethod)}${invoice.note ? `<br><strong>Note:</strong> ${escapeHtml(invoice.note)}` : ''}</p><div class="thanks">Thank you for your business.</div><script>window.onload=()=>window.print();</script></body></html>`);
+    body{font-family:Arial,sans-serif;color:#241f16;margin:36px}h1{margin:0;color:#2f6b45}.top{display:flex;justify-content:space-between;border-bottom:3px solid #2f6b45;padding-bottom:18px;margin-bottom:12px}.brand{display:flex;gap:12px;align-items:center}.muted{color:#6b5f45;font-size:13px;white-space:pre-line}.business-meta{display:flex;gap:14px;flex-wrap:wrap;color:#6b5f45;font-size:12px;padding-bottom:13px;border-bottom:1px solid #ddd}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd}th{font-size:12px;text-transform:uppercase;color:#6b5f45}.totals{margin:22px 0 0 auto;width:300px}.totals div{display:flex;justify-content:space-between;padding:7px}.grand{font-size:19px;font-weight:700;border-top:2px solid #241f16}.thanks{text-align:center;margin-top:50px;color:#6b5f45}@media print{button{display:none}}
+  </style></head><body><div class="top"><div class="brand">${logo}<div><h1>${escapeHtml(shopName)}</h1><div class="muted">${escapeHtml(branding.address || 'Simple accounts. Clear decisions.')}</div></div></div><div style="text-align:right"><strong>${escapeHtml(invoice.invoiceNumber)}</strong><div class="muted">${escapeHtml(new Date(invoice.date).toLocaleDateString('en-IN'))}</div></div></div><div class="business-meta">${contactLine ? `<span>${contactLine}</span>` : ''}${branding.gstin ? `<span><strong>GSTIN:</strong> ${escapeHtml(branding.gstin)}</span>` : ''}</div><p><strong>Bill to:</strong> ${escapeHtml(invoice.customerName)}${invoice.customerPhone ? `<br><span class="muted">${escapeHtml(invoice.customerPhone)}</span>` : ''}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div><span>Subtotal</span><strong>${escapeHtml(rupee(invoice.subtotal))}</strong></div><div><span>Discount</span><strong>−${escapeHtml(rupee(invoice.discount))}</strong></div><div><span>Tax (${invoice.taxRate}%)</span><strong>${escapeHtml(rupee(invoice.taxAmount))}</strong></div><div class="grand"><span>Grand total</span><strong>${escapeHtml(rupee(invoice.total))}</strong></div></div><p class="muted"><strong>Payment:</strong> ${escapeHtml(invoice.paymentMethod)}${invoice.note ? `<br><strong>Note:</strong> ${escapeHtml(invoice.note)}` : ''}</p><div class="thanks">${escapeHtml(branding.invoiceFooter || 'Thank you for your business.')}</div><script>window.onload=()=>window.print();</script></body></html>`);
   popup.document.close();
 }
 
-export default function BillingPanel({ colors, language = 'en', notify, onLedgerChanged }) {
+export default function BillingPanel({ colors, language = 'en', notify, onLedgerChanged, profile = {} }) {
   const t = COPY[language];
   const [products, setProducts] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -71,7 +81,7 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
   const [invoiceDate, setInvoiceDate] = useState(todayValue());
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [discount, setDiscount] = useState('0');
-  const [taxRate, setTaxRate] = useState('0');
+  const [taxRate, setTaxRate] = useState(String(profile.defaultTaxRate || 0));
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -94,7 +104,6 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
   }
 
   useEffect(() => { load(); }, []);
-
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const cartRows = useMemo(() => cart.map((item) => {
     const product = productMap.get(item.productId);
@@ -128,7 +137,7 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
 
   function resetInvoice() {
     setCart([]); setCustomerId(''); setCustomerName(''); setCustomerPhone(''); setInvoiceDate(todayValue());
-    setPaymentMethod('Cash'); setDiscount('0'); setTaxRate('0'); setNote(''); setError('');
+    setPaymentMethod('Cash'); setDiscount('0'); setTaxRate(String(profile.defaultTaxRate || 0)); setNote(''); setError('');
   }
 
   async function submit(event) {
@@ -189,7 +198,7 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
           <h2 style={{ margin: 0, color: colors.ink, fontFamily: language === 'ta' ? "'Noto Sans Tamil'" : "'Fraunces', serif", fontSize: '1.35rem' }}>{t.title}</h2>
           <p style={{ margin: '.25rem 0 0', color: colors.textSoft, fontSize: '.8rem' }}>{t.subtitle}</p>
         </div>
-        {lastInvoice && <button className="ll-primary-button" onClick={() => printInvoice(lastInvoice)} style={{ background: colors.green, color: colors.paper }}>🖨 {t.print} · {lastInvoice.invoiceNumber}</button>}
+        {lastInvoice && <button className="ll-primary-button" onClick={() => printInvoice(lastInvoice, profile)} style={{ background: colors.green, color: colors.paper }}>🖨 {t.print} · {lastInvoice.invoiceNumber}</button>}
       </div>
 
       <div className="ll-billing-grid">
@@ -258,7 +267,7 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
               <article key={invoice.id} className="ll-invoice-row" style={{ borderColor: colors.border, background: colors.inputBg }}>
                 <div className="ll-invoice-top"><div><strong style={{ color: colors.ink }}>{invoice.invoiceNumber}</strong><small style={{ color: colors.textSoft }}>{invoice.customerName || t.walkIn} · {new Date(invoice.date).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN')}</small></div><strong style={{ color: colors.green }}>{rupee(invoice.total)}</strong></div>
                 <div className="ll-invoice-meta" style={{ color: colors.textSoft }}><span>{invoice.items.length} {t.items}</span><span>{invoice.paymentMethod}</span><span>{t.profit}: {rupee(invoice.grossProfit)}</span></div>
-                <div className="ll-action-row"><button onClick={() => printInvoice(invoice)} style={{ color: colors.green }}>{t.print}</button><button onClick={() => removeInvoice(invoice)} style={{ color: colors.red }}>{t.cancel}</button></div>
+                <div className="ll-action-row"><button onClick={() => printInvoice(invoice, profile)} style={{ color: colors.green }}>{t.print}</button><button onClick={() => removeInvoice(invoice)} style={{ color: colors.red }}>{t.cancel}</button></div>
               </article>
             ))}</div>
           )}
