@@ -1,5 +1,5 @@
 const TOKEN_KEY = 'shop-ledger:access-token';
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://shop-ledger-4e08.onrender.com/api';
 
 export function getToken() {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
