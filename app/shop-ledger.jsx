@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import AdvancedDashboard from './advanced-dashboard';
 import AuthScreen from './auth-screen';
 import BillingPanel from './billing-panel';
 import ContactsPanel from './contacts-panel';
@@ -22,7 +22,7 @@ const COPY = {
     appName: 'Shop Ledger', today: 'Today', streak: 'day profit streak', live: 'LIVE',
     sales: 'Sales', expenses: 'Expenses', netProfit: 'Net profit', netLoss: 'Net loss',
     profitMargin: 'Profit margin', target: "TODAY'S SALES TARGET", of: 'of',
-    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', contacts: 'Customers & suppliers', purchases: 'Purchases', insights: 'Insights', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
+    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', contacts: 'Customers & suppliers', purchases: 'Purchases', insights: 'Dashboard', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
     moneyIn: 'Money in — sale', moneyOut: 'Money out — expense', quickAmount: 'Quick amount:',
     amount: 'Amount in ₹', note: 'Note (optional)', update: 'Update entry', add: 'Add entry',
     search: 'Search notes, method, category…', all: 'All', anyTime: 'Any time', todayFilter: 'Today',
@@ -47,7 +47,7 @@ const COPY = {
     appName: 'கடை கணக்கு', today: 'இன்று', streak: 'நாள் லாபத் தொடர்', live: 'நேரலை',
     sales: 'விற்பனை', expenses: 'செலவுகள்', netProfit: 'நிகர லாபம்', netLoss: 'நிகர இழப்பு',
     profitMargin: 'லாப விகிதம்', target: 'இன்றைய விற்பனை இலக்கு', of: '/',
-    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', contacts: 'வாடிக்கையாளர் & சப்ளையர்', purchases: 'கொள்முதல்', insights: 'பகுப்பாய்வு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
+    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', contacts: 'வாடிக்கையாளர் & சப்ளையர்', purchases: 'கொள்முதல்', insights: 'டாஷ்போர்டு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
     moneyIn: 'வரவு — விற்பனை', moneyOut: 'செலவு — வெளியேற்றம்', quickAmount: 'விரைவு தொகை:',
     amount: 'தொகை ₹', note: 'குறிப்பு (விருப்பம்)', update: 'பதிவைப் புதுப்பிக்கவும்', add: 'பதிவைச் சேர்க்கவும்',
     search: 'குறிப்பு, முறை, வகை தேடுக…', all: 'அனைத்தும்', anyTime: 'எந்த நேரமும்', todayFilter: 'இன்று',
@@ -669,6 +669,32 @@ export default function ShopLedger() {
         .ll-project-links { display: flex; gap: .55rem; flex-wrap: wrap; }
         .ll-project-links a { color: ${c.green}; background: ${c.greenBg}; border: 1px solid ${c.greenBorder}; border-radius: 999px; padding: 7px 11px; text-decoration: none; font-weight: 700; }
         .ll-project-links a:hover { filter: brightness(1.04); transform: translateY(-1px); }
+        .ll-analytics-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
+        .ll-analytics-actions button { border: 1px solid; border-radius: 999px; padding: 8px 12px; cursor: pointer; font-size: .72rem; font-weight: 700; }
+        .ll-analytics-filter { border: 1px solid; border-radius: 14px; padding: .75rem; margin-bottom: 1rem; display: flex; align-items: center; gap: .8rem; justify-content: space-between; flex-wrap: wrap; }
+        .ll-preset-row { display: flex; gap: .4rem; flex-wrap: wrap; }
+        .ll-preset-row button { border: 1px solid ${c.border}; background: ${c.inputBg}; color: ${c.textSoft}; border-radius: 999px; padding: 7px 11px; cursor: pointer; font-size: .7rem; }
+        .ll-preset-row button.active { background: ${c.green}; color: ${c.paper}; border-color: ${c.green}; }
+        .ll-custom-range { display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
+        .ll-custom-range label { display: flex; flex-direction: column; gap: .2rem; font-size: .65rem; }
+        .ll-custom-range input { border: 1px solid; border-radius: 8px; padding: 7px 8px; }
+        .ll-custom-range button { border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 700; }
+        .ll-profit-hero { border-radius: 18px; padding: 1.15rem 1.3rem; margin-bottom: 1rem; display: grid; grid-template-columns: minmax(220px,.55fr) 1fr; gap: 1.2rem; align-items: center; box-shadow: 0 13px 28px rgba(0,0,0,.17); position: relative; overflow: hidden; }
+        .ll-profit-hero:after { content: '₹'; position: absolute; right: 3%; top: -38px; font: 600 170px 'Fraunces'; opacity: .08; }
+        .ll-profit-hero span, .ll-profit-hero small { display: block; opacity: .8; font-size: .7rem; }
+        .ll-profit-hero strong { display: block; font: 600 2rem 'IBM Plex Mono'; margin: .2rem 0; }
+        .ll-profit-hero p { margin: 0; font-size: .74rem; line-height: 1.55; max-width: 700px; opacity: .82; }
+        .ll-analytics-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .7rem; margin-bottom: 1rem; }
+        .ll-analytics-kpis > div { border: 1px solid; border-radius: 14px; padding: .8rem; display: grid; grid-template-columns: 34px 1fr; column-gap: .55rem; min-width: 0; }
+        .ll-analytics-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; grid-row: span 2; font-weight: 800; }
+        .ll-analytics-kpis small { font-size: .65rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ll-analytics-kpis strong { font: 600 .93rem 'IBM Plex Mono'; margin-top: .12rem; overflow-wrap: anywhere; }
+        .ll-analytics-chart-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .ll-analytics-chart-grid h3 { font-family: 'Fraunces',serif; font-size: 1rem; margin: 0 0 .75rem; }
+        .ll-analytics-chart { width: 100%; height: 270px; }
+        .ll-analytics-table-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; align-items: start; }
+        .ll-analytics-table-grid .ll-report-table { min-width: 430px; }
+        .ll-analytics-table-grid td small { display: block; color: ${c.textSoft}; margin-top: 2px; font-size: .65rem; }
         @media (max-width: 1100px) {
           .ll-landscape-grid { grid-template-columns: 1fr; }
           .ll-entry-scroll { max-height: none; }
@@ -676,6 +702,8 @@ export default function ShopLedger() {
           .ll-report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .ll-commerce-grid, .ll-billing-grid, .ll-contacts-grid { grid-template-columns: 1fr; }
           .ll-commerce-table-card, .ll-invoice-history { max-height: none; }
+          .ll-analytics-chart-grid { grid-template-columns: 1fr; }
+          .ll-analytics-table-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 700px) {
           .ll-page { padding: 0 !important; }
@@ -694,6 +722,9 @@ export default function ShopLedger() {
           .ll-form-row, .ll-form-row-3 { grid-template-columns: 1fr; }
           .ll-add-product-row { grid-template-columns: 1fr; }
           .ll-payment-row { grid-template-columns: 1fr; }
+          .ll-profit-hero { grid-template-columns: 1fr; }
+          .ll-analytics-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+          .ll-analytics-filter { align-items: stretch; }
         }
       `}</style>
 
@@ -898,58 +929,7 @@ export default function ShopLedger() {
           ) : tab === 'purchases' ? (
             <PurchasesPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
           ) : tab === 'insights' ? (
-            <div className="ll-insights-grid">
-              <div className="ll-chart-card">
-                <h2 style={{ fontFamily: language === 'ta' ? "'Noto Sans Tamil', sans-serif" : "'Fraunces', serif", fontSize: '1.05rem', fontWeight: 600, margin: '0 0 0.75rem', color: c.ink }}>{t.cashFlow}</h2>
-                {trend.length === 0 ? <p style={{ color: c.textSoft, fontSize: '0.85rem' }}>{t.notEnough}</p> : (
-                  <div style={{ width: '100%', height: 180 }}>
-                    <ResponsiveContainer>
-                      <LineChart data={trend}>
-                        <CartesianGrid stroke={c.border} strokeDasharray="3 3" />
-                        <XAxis dataKey="day" tick={{ fontSize: 11, fill: c.textSoft }} />
-                        <YAxis tick={{ fontSize: 11, fill: c.textSoft }} width={50} tickFormatter={(v) => formatRupee(v)} />
-                        <Tooltip formatter={(v) => formatRupee(v)} contentStyle={{ background: c.card, border: `1px solid ${c.border}`, fontSize: 12 }} />
-                        <Line type="monotone" dataKey="net" stroke={c.ink} strokeWidth={2} dot={{ r: 3 }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </div>
-
-              <div className="ll-chart-card">
-                <h2 style={{ fontFamily: language === 'ta' ? "'Noto Sans Tamil', sans-serif" : "'Fraunces', serif", fontSize: '1.05rem', fontWeight: 600, margin: '0 0 0.75rem', color: c.ink }}>{t.expenseCategory}</h2>
-                {categoryBreakdown.length === 0 ? <p style={{ color: c.textSoft, fontSize: '0.85rem' }}>{t.noExpenses}</p> : (
-                  <div style={{ width: '100%', height: 180 }}>
-                    <ResponsiveContainer>
-                      <BarChart data={categoryBreakdown}>
-                        <CartesianGrid stroke={c.border} strokeDasharray="3 3" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: c.textSoft }} />
-                        <YAxis tick={{ fontSize: 11, fill: c.textSoft }} width={50} tickFormatter={(v) => formatRupee(v)} />
-                        <Tooltip formatter={(v) => formatRupee(v)} contentStyle={{ background: c.card, border: `1px solid ${c.border}`, fontSize: 12 }} />
-                        <Bar dataKey="value" fill={c.red} radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </div>
-
-              <div className="ll-chart-card">
-                <h2 style={{ fontFamily: language === 'ta' ? "'Noto Sans Tamil', sans-serif" : "'Fraunces', serif", fontSize: '1.05rem', fontWeight: 600, margin: '0 0 0.75rem', color: c.ink }}>{t.salesMethod}</h2>
-                {methodBreakdown.length === 0 ? <p style={{ color: c.textSoft, fontSize: '0.85rem' }}>{t.noSales}</p> : (
-                  <div style={{ width: '100%', height: 180 }}>
-                    <ResponsiveContainer>
-                      <BarChart data={methodBreakdown}>
-                        <CartesianGrid stroke={c.border} strokeDasharray="3 3" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: c.textSoft }} />
-                        <YAxis tick={{ fontSize: 11, fill: c.textSoft }} width={50} tickFormatter={(v) => formatRupee(v)} />
-                        <Tooltip formatter={(v) => formatRupee(v)} contentStyle={{ background: c.card, border: `1px solid ${c.border}`, fontSize: 12 }} />
-                        <Bar dataKey="value" fill={c.green} radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </div>
-            </div>
+            <AdvancedDashboard colors={c} language={language} />
           ) : (
             <section className="ll-report">
               <div className="ll-report-head">

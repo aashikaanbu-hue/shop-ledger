@@ -22,6 +22,9 @@ Node.js, Express, and MongoDB Atlas.
 - Supplier directory with GST/contact details, balances, and payment tracking
 - Supplier purchase entry with automatic stock inward and cost-price updates
 - Paid, part-paid, and pending purchase status with linked ledger expenses
+- Advanced business dashboard with gross/net profit, receivables, payables, and inventory valuation
+- Best-selling products, top customers, category sales, low-stock watchlist, and date-range trends
+- Analytics CSV export and printable PDF business report
 - Sales targets, profit margin, charts, dark mode, and English/Tamil UI
 - Forgot-password email flow
 - Responsive landscape and mobile layouts
@@ -95,6 +98,7 @@ Open `http://localhost:5173`.
 - `GET /api/purchases`
 - `POST /api/purchases`
 - `DELETE /api/purchases/:id`
+- `GET /api/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD`
 
 ## Security
 

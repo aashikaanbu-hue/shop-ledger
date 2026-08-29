@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { closeDatabase, connectDatabase } from './db.js';
+import analyticsRoutes from './routes/analytics.js';
 import authRoutes from './routes/auth.js';
 import customerRoutes from './routes/customers.js';
 import invoiceRoutes from './routes/invoices.js';
@@ -23,6 +24,7 @@ app.use(cors({
 app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
+app.use('/api/analytics', analyticsRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/products', productRoutes);

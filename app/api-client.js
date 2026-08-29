@@ -188,3 +188,10 @@ export async function createPurchase(purchase) {
 export async function cancelPurchase(id) {
   await apiRequest(`/purchases/${id}`, { method: 'DELETE' });
 }
+
+export async function loadAnalytics(from, to) {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  return apiRequest(`/analytics?${params.toString()}`);
+}
