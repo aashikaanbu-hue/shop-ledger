@@ -10,6 +10,10 @@ Node.js, Express, and MongoDB Atlas.
 - Separate private ledger data for every shop owner
 - Add, edit, delete, search, and filter sales/expenses
 - Daily and monthly reports with CSV export
+- Product catalog with SKU, buying/selling price, stock value, and low-stock alerts
+- Itemised billing with discount, GST/tax, customer details, and printable invoices
+- Invoice sales automatically update inventory and the financial ledger
+- Invoice cancellation restores stock and removes its linked ledger entry
 - Sales targets, profit margin, charts, dark mode, and English/Tamil UI
 - Forgot-password email flow
 - Responsive landscape and mobile layouts
@@ -63,6 +67,13 @@ Open `http://localhost:5173`.
 - `POST /api/transactions`
 - `PATCH /api/transactions/:id`
 - `DELETE /api/transactions/:id`
+- `GET /api/products`
+- `POST /api/products`
+- `PATCH /api/products/:id`
+- `DELETE /api/products/:id`
+- `GET /api/invoices`
+- `POST /api/invoices`
+- `DELETE /api/invoices/:id`
 
 ## Security
 

@@ -18,6 +18,13 @@ export async function connectDatabase() {
   await Promise.all([
     database.collection('users').createIndex({ email: 1 }, { unique: true }),
     database.collection('transactions').createIndex({ userId: 1, date: -1 }),
+    database.collection('products').createIndex({ userId: 1, name: 1 }),
+    database.collection('products').createIndex(
+      { userId: 1, skuNormalized: 1 },
+      { unique: true, partialFilterExpression: { skuNormalized: { $type: 'string' } } },
+    ),
+    database.collection('invoices').createIndex({ userId: 1, date: -1 }),
+    database.collection('invoices').createIndex({ userId: 1, invoiceNumber: 1 }, { unique: true }),
   ]);
 
   return database;
@@ -26,6 +33,11 @@ export async function connectDatabase() {
 export function getDatabase() {
   if (!database) throw new Error('Database is not connected.');
   return database;
+}
+
+export function getClient() {
+  if (!client) throw new Error('Database is not connected.');
+  return client;
 }
 
 export async function closeDatabase() {

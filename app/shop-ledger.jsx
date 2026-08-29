@@ -3,9 +3,11 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import AuthScreen from './auth-screen';
+import BillingPanel from './billing-panel';
+import InventoryPanel from './inventory-panel';
 import { apiRequest, currentUser, getToken, logoutUser } from './api-client';
 
-const PAYMENT_METHODS = ['Cash', 'UPI', 'Card'];
+const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Credit'];
 const EXPENSE_CATEGORIES = ['Stock', 'Rent', 'Electricity', 'Salary', 'Other'];
 const THEME_KEY = 'shop-ledger:theme';
 const TARGET_KEY = 'shop-ledger:daily-target';
@@ -16,7 +18,7 @@ const COPY = {
     appName: 'Shop Ledger', today: 'Today', streak: 'day profit streak', live: 'LIVE',
     sales: 'Sales', expenses: 'Expenses', netProfit: 'Net profit', netLoss: 'Net loss',
     profitMargin: 'Profit margin', target: "TODAY'S SALES TARGET", of: 'of',
-    ledger: 'Ledger', insights: 'Insights', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
+    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', insights: 'Insights', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
     moneyIn: 'Money in — sale', moneyOut: 'Money out — expense', quickAmount: 'Quick amount:',
     amount: 'Amount in ₹', note: 'Note (optional)', update: 'Update entry', add: 'Add entry',
     search: 'Search notes, method, category…', all: 'All', anyTime: 'Any time', todayFilter: 'Today',
@@ -34,14 +36,14 @@ const COPY = {
     selectedPeriod: 'Selected period', downloadReport: 'Download report', noReportData: 'No transactions in this period.',
     dailySummary: 'Transaction details', monthlySummary: 'Day-wise summary', date: 'Date', net: 'Net',
     theme: 'Toggle theme', language: 'தமிழ்', languageTitle: 'தமிழுக்கு மாற்றவும்', logout: 'Logout',
-    payment: { Cash: 'Cash', UPI: 'UPI', Card: 'Card' },
+    payment: { Cash: 'Cash', UPI: 'UPI', Card: 'Card', Credit: 'Credit' },
     category: { Stock: 'Stock', Rent: 'Rent', Electricity: 'Electricity', Salary: 'Salary', Other: 'Other' }
   },
   ta: {
     appName: 'கடை கணக்கு', today: 'இன்று', streak: 'நாள் லாபத் தொடர்', live: 'நேரலை',
     sales: 'விற்பனை', expenses: 'செலவுகள்', netProfit: 'நிகர லாபம்', netLoss: 'நிகர இழப்பு',
     profitMargin: 'லாப விகிதம்', target: 'இன்றைய விற்பனை இலக்கு', of: '/',
-    ledger: 'கணக்குப் பதிவு', insights: 'பகுப்பாய்வு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
+    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', insights: 'பகுப்பாய்வு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
     moneyIn: 'வரவு — விற்பனை', moneyOut: 'செலவு — வெளியேற்றம்', quickAmount: 'விரைவு தொகை:',
     amount: 'தொகை ₹', note: 'குறிப்பு (விருப்பம்)', update: 'பதிவைப் புதுப்பிக்கவும்', add: 'பதிவைச் சேர்க்கவும்',
     search: 'குறிப்பு, முறை, வகை தேடுக…', all: 'அனைத்தும்', anyTime: 'எந்த நேரமும்', todayFilter: 'இன்று',
@@ -59,7 +61,7 @@ const COPY = {
     selectedPeriod: 'தேர்ந்தெடுத்த காலம்', downloadReport: 'அறிக்கையைப் பதிவிறக்கவும்', noReportData: 'இந்தக் காலத்தில் பரிவர்த்தனைகள் இல்லை.',
     dailySummary: 'பரிவர்த்தனை விவரங்கள்', monthlySummary: 'நாள் வாரியான சுருக்கம்', date: 'தேதி', net: 'நிகரம்',
     theme: 'நிறத்தோற்றத்தை மாற்றவும்', language: 'EN', languageTitle: 'Switch to English', logout: 'வெளியேறு',
-    payment: { Cash: 'பணம்', UPI: 'UPI', Card: 'அட்டை' },
+    payment: { Cash: 'பணம்', UPI: 'UPI', Card: 'அட்டை', Credit: 'கடன்' },
     category: { Stock: 'சரக்கு', Rent: 'வாடகை', Electricity: 'மின்சாரம்', Salary: 'சம்பளம்', Other: 'மற்றவை' }
   }
 };
@@ -248,7 +250,7 @@ export default function ShopLedger() {
       });
 
     return () => { cancelled = true; };
-  }, [session?.user?.id, language]);
+  }, [session?.id, language]);
 
   useEffect(() => {
     const updateClock = () => {
@@ -273,6 +275,16 @@ export default function ShopLedger() {
     setSession(null);
     setEntries([]);
     resetForm();
+  }
+
+  async function refreshLedger() {
+    try {
+      const transactions = await listTransactions();
+      setEntries(transactions);
+      setSaveError('');
+    } catch {
+      setSaveError(COPY[language].dbError);
+    }
   }
 
   function toggleLanguage() {
@@ -591,11 +603,54 @@ export default function ShopLedger() {
         .ll-report-table th, .ll-report-table td { text-align: left; padding: 11px 13px; border-bottom: 1px solid ${c.border}; font-size: .82rem; }
         .ll-report-table th { color: ${c.textSoft}; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; background: ${c.inputBg}; }
         .ll-report-table tr:last-child td { border-bottom: none; }
+        .ll-commerce-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+        .ll-commerce-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+        .ll-commerce-stat { display: flex; align-items: center; gap: .7rem; border: 1px solid; border-radius: 14px; padding: .8rem; min-width: 0; }
+        .ll-commerce-stat small, .ll-commerce-stat strong { display: block; }
+        .ll-commerce-stat small { font-size: .68rem; margin-bottom: .18rem; }
+        .ll-commerce-stat strong { font: 600 1rem 'IBM Plex Mono'; overflow-wrap: anywhere; }
+        .ll-commerce-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; flex: 0 0 34px; }
+        .ll-commerce-grid { display: grid; grid-template-columns: minmax(320px, .68fr) minmax(560px, 1.45fr); gap: 1rem; align-items: start; }
+        .ll-billing-grid { display: grid; grid-template-columns: minmax(620px, 1.5fr) minmax(330px, .72fr); gap: 1rem; align-items: start; }
+        .ll-commerce-card { border: 1px solid; border-radius: 16px; padding: 1rem; box-shadow: 0 8px 22px rgba(0,0,0,.05); display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+        .ll-commerce-card-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 25px; }
+        .ll-field { display: flex; flex-direction: column; gap: .32rem; min-width: 0; }
+        .ll-field > span { font-size: .7rem; font-weight: 600; }
+        .ll-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+        .ll-form-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .ll-primary-button { border: none; border-radius: 10px; padding: 10px 13px; font-weight: 700; cursor: pointer; transition: transform .18s, filter .18s; }
+        .ll-primary-button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
+        .ll-text-button { border: none; background: transparent; padding: 3px; cursor: pointer; font-size: .75rem; text-decoration: underline; }
+        .ll-commerce-table-card { max-height: 585px; overflow: hidden; }
+        .ll-commerce-table-wrap { overflow: auto; min-width: 0; }
+        .ll-commerce-table { width: 100%; min-width: 690px; border-collapse: collapse; }
+        .ll-commerce-table th, .ll-commerce-table td { text-align: left; padding: 10px 11px; border-bottom: 1px solid; font-size: .78rem; vertical-align: middle; }
+        .ll-commerce-table th { font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; }
+        .ll-commerce-table td small { display: block; margin-top: 3px; font-size: .67rem; }
+        .ll-status-pill { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: .66rem; font-weight: 700; white-space: nowrap; }
+        .ll-action-row { display: flex; gap: .65rem; align-items: center; justify-content: flex-end; }
+        .ll-action-row button { border: none; background: transparent; cursor: pointer; padding: 2px; font-size: .71rem; font-weight: 700; }
+        .ll-commerce-empty { min-height: 120px; border: 1px dashed; border-radius: 12px; display: grid; place-items: center; align-content: center; gap: .45rem; text-align: center; padding: 1rem; font-size: 1.5rem; }
+        .ll-commerce-empty span { font-size: .78rem; max-width: 360px; }
+        .ll-add-product-row { display: grid; grid-template-columns: 1fr auto; gap: .65rem; }
+        .ll-cart-table { min-width: 590px; }
+        .ll-bill-totals { margin-left: auto; width: min(100%, 390px); border: 1px solid; border-radius: 12px; padding: .65rem .8rem; }
+        .ll-bill-totals > div { display: flex; justify-content: space-between; gap: 1rem; padding: .34rem 0; font-size: .78rem; }
+        .ll-bill-grand { border-top: 1px solid; margin-top: .28rem; padding-top: .6rem !important; font-size: .95rem !important; }
+        .ll-invoice-history { max-height: 680px; }
+        .ll-invoice-list { display: flex; flex-direction: column; gap: .65rem; overflow-y: auto; padding-right: 3px; }
+        .ll-invoice-row { border: 1px solid; border-radius: 12px; padding: .8rem; }
+        .ll-invoice-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .7rem; }
+        .ll-invoice-top small { display: block; margin-top: 3px; font-size: .67rem; }
+        .ll-invoice-meta { display: flex; gap: .55rem; flex-wrap: wrap; margin: .65rem 0; font-size: .67rem; }
+        .ll-invoice-meta span { padding: 3px 7px; border-radius: 999px; background: rgba(127,127,127,.09); }
         @media (max-width: 1100px) {
           .ll-landscape-grid { grid-template-columns: 1fr; }
           .ll-entry-scroll { max-height: none; }
           .ll-insights-grid { grid-template-columns: 1fr; }
           .ll-report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .ll-commerce-grid, .ll-billing-grid { grid-template-columns: 1fr; }
+          .ll-commerce-table-card, .ll-invoice-history { max-height: none; }
         }
         @media (max-width: 700px) {
           .ll-page { padding: 0 !important; }
@@ -609,6 +664,9 @@ export default function ShopLedger() {
           .ll-logo { width: 44px; height: 44px; flex-basis: 44px; }
           .ll-report-controls { width: 100%; }
           .ll-report-input { flex: 1; min-width: 150px; }
+          .ll-commerce-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .ll-form-row, .ll-form-row-3 { grid-template-columns: 1fr; }
+          .ll-add-product-row { grid-template-columns: 1fr; }
         }
       `}</style>
 
@@ -684,8 +742,10 @@ export default function ShopLedger() {
             <div className="ll-goal-track"><div className="ll-goal-fill" style={{ width: `${goalProgress}%` }} /></div>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: '1.5rem', flexWrap: 'wrap' }}>
             <button className={`ll-tab ${tab === 'ledger' ? 'active' : ''}`} onClick={() => setTab('ledger')}>{t.ledger}</button>
+            <button className={`ll-tab ${tab === 'inventory' ? 'active' : ''}`} onClick={() => setTab('inventory')}>{t.inventory}</button>
+            <button className={`ll-tab ${tab === 'billing' ? 'active' : ''}`} onClick={() => setTab('billing')}>{t.billing}</button>
             <button className={`ll-tab ${tab === 'insights' ? 'active' : ''}`} onClick={() => setTab('insights')}>{t.insights}</button>
             <button className={`ll-tab ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>{t.reports}</button>
             <div style={{ flex: 1 }} />
@@ -780,7 +840,7 @@ export default function ShopLedger() {
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                   {filtered.map((t) => (
                     <li key={t.id} className="ll-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 4px', borderBottom: `1px solid ${c.border}` }}>
-                      <div onClick={() => startEdit(t)} style={{ display: 'flex', flexDirection: 'column', gap: 3, cursor: 'pointer' }}>
+                      <div onClick={() => { if (t.source !== 'invoice') startEdit(t); }} style={{ display: 'flex', flexDirection: 'column', gap: 3, cursor: t.source === 'invoice' ? 'default' : 'pointer' }}>
                         <span style={{ fontSize: '0.7rem', fontWeight: 600, width: 'fit-content', padding: '2px 8px', borderRadius: 999, fontFamily: "'IBM Plex Mono', monospace", background: t.type === 'sale' ? c.greenBg : c.redBg, color: t.type === 'sale' ? c.green : c.red }}>
                           {t.type === 'sale' ? COPY[language].payment[t.method] : COPY[language].category[t.category]}
                         </span>
@@ -791,7 +851,7 @@ export default function ShopLedger() {
                         <span style={{ fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.95rem', color: t.type === 'sale' ? c.green : c.red }}>
                           {t.type === 'sale' ? '+' : '−'}{formatRupee(t.amount)}
                         </span>
-                        <button className="ll-del" onClick={() => handleDelete(t.id)} aria-label="Delete entry" style={{ border: 'none', background: 'transparent', fontSize: '1.2rem', color: c.textSoft, cursor: 'pointer', lineHeight: 1 }}>×</button>
+                        {t.source !== 'invoice' && <button className="ll-del" onClick={() => handleDelete(t.id)} aria-label="Delete entry" style={{ border: 'none', background: 'transparent', fontSize: '1.2rem', color: c.textSoft, cursor: 'pointer', lineHeight: 1 }}>×</button>}
                       </div>
                     </li>
                   ))}
@@ -800,6 +860,10 @@ export default function ShopLedger() {
               </div>
               </section>
             </div>
+          ) : tab === 'inventory' ? (
+            <InventoryPanel colors={c} language={language} notify={showToast} />
+          ) : tab === 'billing' ? (
+            <BillingPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
           ) : tab === 'insights' ? (
             <div className="ll-insights-grid">
               <div className="ll-chart-card">

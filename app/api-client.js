@@ -71,3 +71,44 @@ export async function resetPassword(token, password) {
 export function logoutUser() {
   saveToken(null);
 }
+
+export async function listProducts() {
+  const result = await apiRequest('/products');
+  return result.products || [];
+}
+
+export async function createProduct(product) {
+  const result = await apiRequest('/products', {
+    method: 'POST',
+    body: JSON.stringify(product),
+  });
+  return result.product;
+}
+
+export async function updateProduct(id, product) {
+  const result = await apiRequest(`/products/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(product),
+  });
+  return result.product;
+}
+
+export async function deleteProduct(id) {
+  await apiRequest(`/products/${id}`, { method: 'DELETE' });
+}
+
+export async function listInvoices() {
+  const result = await apiRequest('/invoices');
+  return result.invoices || [];
+}
+
+export async function createInvoice(invoice) {
+  return apiRequest('/invoices', {
+    method: 'POST',
+    body: JSON.stringify(invoice),
+  });
+}
+
+export async function cancelInvoice(id) {
+  await apiRequest(`/invoices/${id}`, { method: 'DELETE' });
+}
