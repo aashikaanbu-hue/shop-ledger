@@ -18,10 +18,6 @@ export async function connectDatabase() {
   await Promise.all([
     database.collection('users').createIndex({ email: 1 }, { unique: true }),
     database.collection('transactions').createIndex({ userId: 1, date: -1 }),
-    database.collection('users').createIndex(
-      { resetTokenExpiresAt: 1 },
-      { expireAfterSeconds: 0, partialFilterExpression: { resetTokenExpiresAt: { $type: 'date' } } },
-    ),
   ]);
 
   return database;
