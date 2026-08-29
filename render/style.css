@@ -1,0 +1,12 @@
+html, body, #root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #e9e2cf;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}

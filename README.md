@@ -85,6 +85,18 @@ npm run dev:windows
 
 Open `http://localhost:5173`.
 
+## Deploy the frontend on Render
+
+Create a **Static Site** from this repository and use:
+
+```text
+Build Command: npm install && npm run build:render
+Publish Directory: render-dist
+```
+
+After Render creates the frontend URL, add that exact origin to the backend
+service's comma-separated `CLIENT_URLS` value and use it as `PUBLIC_APP_URL`.
+
 ## API routes
 
 - `POST /api/auth/register`
