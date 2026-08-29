@@ -112,3 +112,79 @@ export async function createInvoice(invoice) {
 export async function cancelInvoice(id) {
   await apiRequest(`/invoices/${id}`, { method: 'DELETE' });
 }
+
+export async function listCustomers() {
+  const result = await apiRequest('/customers');
+  return result.customers || [];
+}
+
+export async function createCustomer(customer) {
+  const result = await apiRequest('/customers', {
+    method: 'POST', body: JSON.stringify(customer),
+  });
+  return result.customer;
+}
+
+export async function updateCustomer(id, customer) {
+  const result = await apiRequest(`/customers/${id}`, {
+    method: 'PATCH', body: JSON.stringify(customer),
+  });
+  return result.customer;
+}
+
+export async function deleteCustomer(id) {
+  await apiRequest(`/customers/${id}`, { method: 'DELETE' });
+}
+
+export async function recordCustomerPayment(id, payment) {
+  const result = await apiRequest(`/customers/${id}/payment`, {
+    method: 'POST', body: JSON.stringify(payment),
+  });
+  return result.customer;
+}
+
+export async function listSuppliers() {
+  const result = await apiRequest('/suppliers');
+  return result.suppliers || [];
+}
+
+export async function createSupplier(supplier) {
+  const result = await apiRequest('/suppliers', {
+    method: 'POST', body: JSON.stringify(supplier),
+  });
+  return result.supplier;
+}
+
+export async function updateSupplier(id, supplier) {
+  const result = await apiRequest(`/suppliers/${id}`, {
+    method: 'PATCH', body: JSON.stringify(supplier),
+  });
+  return result.supplier;
+}
+
+export async function deleteSupplier(id) {
+  await apiRequest(`/suppliers/${id}`, { method: 'DELETE' });
+}
+
+export async function recordSupplierPayment(id, payment) {
+  const result = await apiRequest(`/suppliers/${id}/payment`, {
+    method: 'POST', body: JSON.stringify(payment),
+  });
+  return result.supplier;
+}
+
+export async function listPurchases() {
+  const result = await apiRequest('/purchases');
+  return result.purchases || [];
+}
+
+export async function createPurchase(purchase) {
+  const result = await apiRequest('/purchases', {
+    method: 'POST', body: JSON.stringify(purchase),
+  });
+  return result.purchase;
+}
+
+export async function cancelPurchase(id) {
+  await apiRequest(`/purchases/${id}`, { method: 'DELETE' });
+}

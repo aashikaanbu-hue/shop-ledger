@@ -17,6 +17,7 @@ function serialize(transaction) {
     date: transaction.date,
     source: transaction.source || 'manual',
     invoiceId: transaction.invoiceId?.toString() || null,
+    purchaseId: transaction.purchaseId?.toString() || null,
   };
 }
 
@@ -84,8 +85,8 @@ router.patch('/:id', async (request, response, next) => {
     if (!_id) return response.status(404).json({ error: 'Transaction not found.' });
     const existing = await getDatabase().collection('transactions').findOne({ _id, userId: request.user._id });
     if (!existing) return response.status(404).json({ error: 'Transaction not found.' });
-    if (existing.source === 'invoice') {
-      return response.status(409).json({ error: 'Manage invoice sales from the Billing tab.' });
+    if (existing.source && existing.source !== 'manual') {
+      return response.status(409).json({ error: 'Manage automatic entries from their original section.' });
     }
     const updates = { ...payloadFrom(request.body, true), updatedAt: new Date() };
     const result = await getDatabase().collection('transactions').findOneAndUpdate(
@@ -109,8 +110,8 @@ router.delete('/:id', async (request, response, next) => {
     if (!_id) return response.status(404).json({ error: 'Transaction not found.' });
     const existing = await getDatabase().collection('transactions').findOne({ _id, userId: request.user._id });
     if (!existing) return response.status(404).json({ error: 'Transaction not found.' });
-    if (existing.source === 'invoice') {
-      return response.status(409).json({ error: 'Cancel the invoice from the Billing tab.' });
+    if (existing.source && existing.source !== 'manual') {
+      return response.status(409).json({ error: 'Manage automatic entries from their original section.' });
     }
     const result = await getDatabase().collection('transactions').deleteOne({ _id, userId: request.user._id });
     if (!result.deletedCount) return response.status(404).json({ error: 'Transaction not found.' });

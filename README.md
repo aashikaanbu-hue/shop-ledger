@@ -3,6 +3,10 @@
 A full-stack sales and expense ledger for small shops, built with React,
 Node.js, Express, and MongoDB Atlas.
 
+- **Live deployment:** https://shop-ledger-aashika-preview.steady-maple-2885.chatgpt.site
+- **Backend API:** https://shop-ledger-4e08.onrender.com
+- **GitHub repository:** https://github.com/aashikaanbu-hue/shop-ledger
+
 ## Features
 
 - Email/password registration and login
@@ -14,6 +18,10 @@ Node.js, Express, and MongoDB Atlas.
 - Itemised billing with discount, GST/tax, customer details, and printable invoices
 - Invoice sales automatically update inventory and the financial ledger
 - Invoice cancellation restores stock and removes its linked ledger entry
+- Customer directory with purchase totals, credit balances, and payment collection
+- Supplier directory with GST/contact details, balances, and payment tracking
+- Supplier purchase entry with automatic stock inward and cost-price updates
+- Paid, part-paid, and pending purchase status with linked ledger expenses
 - Sales targets, profit margin, charts, dark mode, and English/Tamil UI
 - Forgot-password email flow
 - Responsive landscape and mobile layouts
@@ -74,6 +82,19 @@ Open `http://localhost:5173`.
 - `GET /api/invoices`
 - `POST /api/invoices`
 - `DELETE /api/invoices/:id`
+- `GET /api/customers`
+- `POST /api/customers`
+- `PATCH /api/customers/:id`
+- `POST /api/customers/:id/payment`
+- `DELETE /api/customers/:id`
+- `GET /api/suppliers`
+- `POST /api/suppliers`
+- `PATCH /api/suppliers/:id`
+- `POST /api/suppliers/:id/payment`
+- `DELETE /api/suppliers/:id`
+- `GET /api/purchases`
+- `POST /api/purchases`
+- `DELETE /api/purchases/:id`
 
 ## Security
 

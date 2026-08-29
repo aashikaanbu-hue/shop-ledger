@@ -4,8 +4,11 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { closeDatabase, connectDatabase } from './db.js';
 import authRoutes from './routes/auth.js';
+import customerRoutes from './routes/customers.js';
 import invoiceRoutes from './routes/invoices.js';
 import productRoutes from './routes/products.js';
+import purchaseRoutes from './routes/purchases.js';
+import supplierRoutes from './routes/suppliers.js';
 import transactionRoutes from './routes/transactions.js';
 
 const app = express();
@@ -21,8 +24,11 @@ app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
+app.use('/api/customers', customerRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/invoices', invoiceRoutes);
+app.use('/api/purchases', purchaseRoutes);
+app.use('/api/suppliers', supplierRoutes);
 app.use('/api/transactions', transactionRoutes);
 
 app.use((_request, response) => response.status(404).json({ error: 'Route not found.' }));

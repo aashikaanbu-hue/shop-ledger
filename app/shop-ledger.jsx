@@ -4,7 +4,9 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import AuthScreen from './auth-screen';
 import BillingPanel from './billing-panel';
+import ContactsPanel from './contacts-panel';
 import InventoryPanel from './inventory-panel';
+import PurchasesPanel from './purchases-panel';
 import { apiRequest, currentUser, getToken, logoutUser } from './api-client';
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Credit'];
@@ -12,13 +14,15 @@ const EXPENSE_CATEGORIES = ['Stock', 'Rent', 'Electricity', 'Salary', 'Other'];
 const THEME_KEY = 'shop-ledger:theme';
 const TARGET_KEY = 'shop-ledger:daily-target';
 const LANGUAGE_KEY = 'shop-ledger:language';
+const GITHUB_URL = 'https://github.com/aashikaanbu-hue/shop-ledger';
+const DEPLOYMENT_URL = 'https://shop-ledger-aashika-preview.steady-maple-2885.chatgpt.site';
 
 const COPY = {
   en: {
     appName: 'Shop Ledger', today: 'Today', streak: 'day profit streak', live: 'LIVE',
     sales: 'Sales', expenses: 'Expenses', netProfit: 'Net profit', netLoss: 'Net loss',
     profitMargin: 'Profit margin', target: "TODAY'S SALES TARGET", of: 'of',
-    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', insights: 'Insights', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
+    ledger: 'Ledger', inventory: 'Inventory', billing: 'Billing', contacts: 'Customers & suppliers', purchases: 'Purchases', insights: 'Insights', reports: 'Reports', export: 'Export CSV', editing: 'Editing entry', cancel: 'Cancel',
     moneyIn: 'Money in — sale', moneyOut: 'Money out — expense', quickAmount: 'Quick amount:',
     amount: 'Amount in ₹', note: 'Note (optional)', update: 'Update entry', add: 'Add entry',
     search: 'Search notes, method, category…', all: 'All', anyTime: 'Any time', todayFilter: 'Today',
@@ -35,7 +39,7 @@ const COPY = {
     chooseDate: 'Choose date', chooseMonth: 'Choose month', transactions: 'Transactions',
     selectedPeriod: 'Selected period', downloadReport: 'Download report', noReportData: 'No transactions in this period.',
     dailySummary: 'Transaction details', monthlySummary: 'Day-wise summary', date: 'Date', net: 'Net',
-    theme: 'Toggle theme', language: 'தமிழ்', languageTitle: 'தமிழுக்கு மாற்றவும்', logout: 'Logout',
+    theme: 'Toggle theme', language: 'தமிழ்', languageTitle: 'தமிழுக்கு மாற்றவும்', logout: 'Logout', sourceCode: 'GitHub source', liveDeployment: 'Live deployment', projectLinks: 'Project links',
     payment: { Cash: 'Cash', UPI: 'UPI', Card: 'Card', Credit: 'Credit' },
     category: { Stock: 'Stock', Rent: 'Rent', Electricity: 'Electricity', Salary: 'Salary', Other: 'Other' }
   },
@@ -43,7 +47,7 @@ const COPY = {
     appName: 'கடை கணக்கு', today: 'இன்று', streak: 'நாள் லாபத் தொடர்', live: 'நேரலை',
     sales: 'விற்பனை', expenses: 'செலவுகள்', netProfit: 'நிகர லாபம்', netLoss: 'நிகர இழப்பு',
     profitMargin: 'லாப விகிதம்', target: 'இன்றைய விற்பனை இலக்கு', of: '/',
-    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', insights: 'பகுப்பாய்வு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
+    ledger: 'கணக்குப் பதிவு', inventory: 'சரக்கு', billing: 'பில்லிங்', contacts: 'வாடிக்கையாளர் & சப்ளையர்', purchases: 'கொள்முதல்', insights: 'பகுப்பாய்வு', reports: 'அறிக்கைகள்', export: 'CSV பதிவிறக்கம்', editing: 'பதிவைத் திருத்துகிறீர்கள்', cancel: 'ரத்து',
     moneyIn: 'வரவு — விற்பனை', moneyOut: 'செலவு — வெளியேற்றம்', quickAmount: 'விரைவு தொகை:',
     amount: 'தொகை ₹', note: 'குறிப்பு (விருப்பம்)', update: 'பதிவைப் புதுப்பிக்கவும்', add: 'பதிவைச் சேர்க்கவும்',
     search: 'குறிப்பு, முறை, வகை தேடுக…', all: 'அனைத்தும்', anyTime: 'எந்த நேரமும்', todayFilter: 'இன்று',
@@ -60,7 +64,7 @@ const COPY = {
     chooseDate: 'தேதியைத் தேர்வு செய்க', chooseMonth: 'மாதத்தைத் தேர்வு செய்க', transactions: 'பரிவர்த்தனைகள்',
     selectedPeriod: 'தேர்ந்தெடுத்த காலம்', downloadReport: 'அறிக்கையைப் பதிவிறக்கவும்', noReportData: 'இந்தக் காலத்தில் பரிவர்த்தனைகள் இல்லை.',
     dailySummary: 'பரிவர்த்தனை விவரங்கள்', monthlySummary: 'நாள் வாரியான சுருக்கம்', date: 'தேதி', net: 'நிகரம்',
-    theme: 'நிறத்தோற்றத்தை மாற்றவும்', language: 'EN', languageTitle: 'Switch to English', logout: 'வெளியேறு',
+    theme: 'நிறத்தோற்றத்தை மாற்றவும்', language: 'EN', languageTitle: 'Switch to English', logout: 'வெளியேறு', sourceCode: 'GitHub மூலக் குறியீடு', liveDeployment: 'நேரடி இணையதளம்', projectLinks: 'திட்ட இணைப்புகள்',
     payment: { Cash: 'பணம்', UPI: 'UPI', Card: 'அட்டை', Credit: 'கடன்' },
     category: { Stock: 'சரக்கு', Rent: 'வாடகை', Electricity: 'மின்சாரம்', Salary: 'சம்பளம்', Other: 'மற்றவை' }
   }
@@ -644,12 +648,33 @@ export default function ShopLedger() {
         .ll-invoice-top small { display: block; margin-top: 3px; font-size: .67rem; }
         .ll-invoice-meta { display: flex; gap: .55rem; flex-wrap: wrap; margin: .65rem 0; font-size: .67rem; }
         .ll-invoice-meta span { padding: 3px 7px; border-radius: 999px; background: rgba(127,127,127,.09); }
+        .ll-contact-switch { display: inline-flex; padding: 4px; border: 1px solid ${c.border}; background: ${c.inputBg}; border-radius: 999px; }
+        .ll-contact-switch button { border: 0; background: transparent; color: ${c.textSoft}; border-radius: 999px; padding: 7px 12px; cursor: pointer; font-weight: 700; font-size: .74rem; }
+        .ll-contact-switch button.active { background: ${c.green}; color: ${c.paper}; }
+        .ll-mini-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+        .ll-mini-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ll-mini-stats > div { border: 1px solid; border-radius: 13px; padding: .8rem; min-width: 0; }
+        .ll-mini-stats span { display: block; font-size: .68rem; margin-bottom: .25rem; }
+        .ll-mini-stats strong { display: block; font: 600 1rem 'IBM Plex Mono'; overflow-wrap: anywhere; }
+        .ll-contacts-grid { display: grid; grid-template-columns: minmax(350px, .75fr) minmax(560px, 1.25fr); gap: 1rem; align-items: start; }
+        .ll-contact-list-card { max-height: 700px; }
+        .ll-contact-list { display: flex; flex-direction: column; gap: .65rem; overflow-y: auto; }
+        .ll-contact-row { border: 1px solid; border-radius: 12px; padding: .8rem; }
+        .ll-contact-top { display: flex; justify-content: space-between; gap: .75rem; }
+        .ll-contact-top small { display: block; margin-top: 3px; font-size: .67rem; }
+        .ll-contact-meta { display: flex; gap: .5rem; flex-wrap: wrap; margin: .65rem 0; font-size: .68rem; }
+        .ll-payment-row { display: grid; grid-template-columns: 1fr 110px auto; gap: .5rem; padding: .65rem 0; border-top: 1px solid; }
+        .ll-payment-row button { border: 0; border-radius: 9px; padding: 8px 10px; cursor: pointer; font-weight: 700; }
+        .ll-project-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid ${c.border}; margin-top: 1.6rem; padding-top: 1rem; color: ${c.textSoft}; font-size: .72rem; }
+        .ll-project-links { display: flex; gap: .55rem; flex-wrap: wrap; }
+        .ll-project-links a { color: ${c.green}; background: ${c.greenBg}; border: 1px solid ${c.greenBorder}; border-radius: 999px; padding: 7px 11px; text-decoration: none; font-weight: 700; }
+        .ll-project-links a:hover { filter: brightness(1.04); transform: translateY(-1px); }
         @media (max-width: 1100px) {
           .ll-landscape-grid { grid-template-columns: 1fr; }
           .ll-entry-scroll { max-height: none; }
           .ll-insights-grid { grid-template-columns: 1fr; }
           .ll-report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .ll-commerce-grid, .ll-billing-grid { grid-template-columns: 1fr; }
+          .ll-commerce-grid, .ll-billing-grid, .ll-contacts-grid { grid-template-columns: 1fr; }
           .ll-commerce-table-card, .ll-invoice-history { max-height: none; }
         }
         @media (max-width: 700px) {
@@ -665,8 +690,10 @@ export default function ShopLedger() {
           .ll-report-controls { width: 100%; }
           .ll-report-input { flex: 1; min-width: 150px; }
           .ll-commerce-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .ll-mini-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .ll-form-row, .ll-form-row-3 { grid-template-columns: 1fr; }
           .ll-add-product-row { grid-template-columns: 1fr; }
+          .ll-payment-row { grid-template-columns: 1fr; }
         }
       `}</style>
 
@@ -746,6 +773,8 @@ export default function ShopLedger() {
             <button className={`ll-tab ${tab === 'ledger' ? 'active' : ''}`} onClick={() => setTab('ledger')}>{t.ledger}</button>
             <button className={`ll-tab ${tab === 'inventory' ? 'active' : ''}`} onClick={() => setTab('inventory')}>{t.inventory}</button>
             <button className={`ll-tab ${tab === 'billing' ? 'active' : ''}`} onClick={() => setTab('billing')}>{t.billing}</button>
+            <button className={`ll-tab ${tab === 'contacts' ? 'active' : ''}`} onClick={() => setTab('contacts')}>{t.contacts}</button>
+            <button className={`ll-tab ${tab === 'purchases' ? 'active' : ''}`} onClick={() => setTab('purchases')}>{t.purchases}</button>
             <button className={`ll-tab ${tab === 'insights' ? 'active' : ''}`} onClick={() => setTab('insights')}>{t.insights}</button>
             <button className={`ll-tab ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>{t.reports}</button>
             <div style={{ flex: 1 }} />
@@ -840,7 +869,7 @@ export default function ShopLedger() {
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                   {filtered.map((t) => (
                     <li key={t.id} className="ll-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 4px', borderBottom: `1px solid ${c.border}` }}>
-                      <div onClick={() => { if (t.source !== 'invoice') startEdit(t); }} style={{ display: 'flex', flexDirection: 'column', gap: 3, cursor: t.source === 'invoice' ? 'default' : 'pointer' }}>
+                      <div onClick={() => { if (!t.source || t.source === 'manual') startEdit(t); }} style={{ display: 'flex', flexDirection: 'column', gap: 3, cursor: !t.source || t.source === 'manual' ? 'pointer' : 'default' }}>
                         <span style={{ fontSize: '0.7rem', fontWeight: 600, width: 'fit-content', padding: '2px 8px', borderRadius: 999, fontFamily: "'IBM Plex Mono', monospace", background: t.type === 'sale' ? c.greenBg : c.redBg, color: t.type === 'sale' ? c.green : c.red }}>
                           {t.type === 'sale' ? COPY[language].payment[t.method] : COPY[language].category[t.category]}
                         </span>
@@ -851,7 +880,7 @@ export default function ShopLedger() {
                         <span style={{ fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.95rem', color: t.type === 'sale' ? c.green : c.red }}>
                           {t.type === 'sale' ? '+' : '−'}{formatRupee(t.amount)}
                         </span>
-                        {t.source !== 'invoice' && <button className="ll-del" onClick={() => handleDelete(t.id)} aria-label="Delete entry" style={{ border: 'none', background: 'transparent', fontSize: '1.2rem', color: c.textSoft, cursor: 'pointer', lineHeight: 1 }}>×</button>}
+                        {(!t.source || t.source === 'manual') && <button className="ll-del" onClick={() => handleDelete(t.id)} aria-label="Delete entry" style={{ border: 'none', background: 'transparent', fontSize: '1.2rem', color: c.textSoft, cursor: 'pointer', lineHeight: 1 }}>×</button>}
                       </div>
                     </li>
                   ))}
@@ -864,6 +893,10 @@ export default function ShopLedger() {
             <InventoryPanel colors={c} language={language} notify={showToast} />
           ) : tab === 'billing' ? (
             <BillingPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
+          ) : tab === 'contacts' ? (
+            <ContactsPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
+          ) : tab === 'purchases' ? (
+            <PurchasesPanel colors={c} language={language} notify={showToast} onLedgerChanged={refreshLedger} />
           ) : tab === 'insights' ? (
             <div className="ll-insights-grid">
               <div className="ll-chart-card">
@@ -1015,6 +1048,13 @@ export default function ShopLedger() {
               )}
             </section>
           )}
+          <footer className="ll-project-footer">
+            <span>{t.projectLinks} · Shop Ledger © 2026</span>
+            <div className="ll-project-links">
+              <a href={GITHUB_URL} target="_blank" rel="noreferrer">⌘ {t.sourceCode} ↗</a>
+              <a href={DEPLOYMENT_URL} target="_blank" rel="noreferrer">● {t.liveDeployment} ↗</a>
+            </div>
+          </footer>
         </div>
       </div>
 

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { cancelInvoice, createInvoice, listInvoices, listProducts } from './api-client';
+import { cancelInvoice, createInvoice, listCustomers, listInvoices, listProducts } from './api-client';
 
 const COPY = {
   en: {
     title: 'Billing & invoices', subtitle: 'Create itemised bills and update stock automatically.',
     newInvoice: 'New invoice', history: 'Invoice history', product: 'Choose product', addItem: 'Add item',
-    customer: 'Customer name (optional)', phone: 'Phone number (optional)', date: 'Invoice date', payment: 'Payment method',
+    savedCustomer: 'Saved customer (optional)', walkInOption: 'Walk-in / enter manually', customer: 'Customer name (optional)', phone: 'Phone number (optional)', date: 'Invoice date', payment: 'Payment method',
     discount: 'Discount ₹', tax: 'GST / Tax %', note: 'Invoice note (optional)', item: 'Item', qty: 'Qty', rate: 'Rate', total: 'Total',
     subtotal: 'Subtotal', taxAmount: 'Tax', grandTotal: 'Grand total', create: 'Create invoice', creating: 'Creating invoice…',
     emptyCart: 'Choose a product to start the bill.', noProducts: 'Add products in Inventory before creating a bill.',
@@ -19,7 +19,7 @@ const COPY = {
   ta: {
     title: 'பில்லிங் & இன்வாய்ஸ்', subtitle: 'பொருள் வாரியான பில் உருவாக்கி சரக்கை தானாகப் புதுப்பிக்கவும்.',
     newInvoice: 'புதிய இன்வாய்ஸ்', history: 'இன்வாய்ஸ் வரலாறு', product: 'பொருளைத் தேர்வு செய்க', addItem: 'பொருளைச் சேர்க்கவும்',
-    customer: 'வாடிக்கையாளர் பெயர் (விருப்பம்)', phone: 'தொலைபேசி எண் (விருப்பம்)', date: 'இன்வாய்ஸ் தேதி', payment: 'கட்டண முறை',
+    savedCustomer: 'சேமித்த வாடிக்கையாளர் (விருப்பம்)', walkInOption: 'நேரடி / கைமுறையாக உள்ளிடவும்', customer: 'வாடிக்கையாளர் பெயர் (விருப்பம்)', phone: 'தொலைபேசி எண் (விருப்பம்)', date: 'இன்வாய்ஸ் தேதி', payment: 'கட்டண முறை',
     discount: 'தள்ளுபடி ₹', tax: 'GST / வரி %', note: 'இன்வாய்ஸ் குறிப்பு (விருப்பம்)', item: 'பொருள்', qty: 'அளவு', rate: 'விலை', total: 'மொத்தம்',
     subtotal: 'கூட்டுத்தொகை', taxAmount: 'வரி', grandTotal: 'இறுதி மொத்தம்', create: 'இன்வாய்ஸ் உருவாக்கவும்', creating: 'இன்வாய்ஸ் உருவாகிறது…',
     emptyCart: 'பில்லைத் தொடங்க ஒரு பொருளைத் தேர்வு செய்க.', noProducts: 'பில் உருவாக்கும் முன் சரக்கு பகுதியில் பொருட்களைச் சேர்க்கவும்.',
@@ -62,8 +62,10 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
   const t = COPY[language];
   const [products, setProducts] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [customers, setCustomers] = useState([]);
   const [cart, setCart] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState('');
+  const [customerId, setCustomerId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(todayValue());
@@ -79,9 +81,10 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
   async function load() {
     setLoading(true);
     try {
-      const [productRows, invoiceRows] = await Promise.all([listProducts(), listInvoices()]);
+      const [productRows, invoiceRows, customerRows] = await Promise.all([listProducts(), listInvoices(), listCustomers()]);
       setProducts(productRows);
       setInvoices(invoiceRows);
+      setCustomers(customerRows);
       setError('');
     } catch (requestError) {
       setError(requestError.message);
@@ -124,7 +127,7 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
   }
 
   function resetInvoice() {
-    setCart([]); setCustomerName(''); setCustomerPhone(''); setInvoiceDate(todayValue());
+    setCart([]); setCustomerId(''); setCustomerName(''); setCustomerPhone(''); setInvoiceDate(todayValue());
     setPaymentMethod('Cash'); setDiscount('0'); setTaxRate('0'); setNote(''); setError('');
   }
 
@@ -137,7 +140,7 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
     setSaving(true);
     try {
       const result = await createInvoice({
-        customerName, customerPhone, paymentMethod, discount: safeDiscount, taxRate: safeTaxRate, note,
+        customerId, customerName, customerPhone, paymentMethod, discount: safeDiscount, taxRate: safeTaxRate, note,
         date: new Date(`${invoiceDate}T12:00:00`).toISOString(),
         items: cartRows.map((row) => ({ productId: row.product.id, quantity: row.quantity })),
       });
@@ -218,9 +221,15 @@ export default function BillingPanel({ colors, language = 'en', notify, onLedger
             </>
           )}
 
+          {customers.length > 0 && <label className="ll-field"><span style={{ color: colors.textSoft }}>{t.savedCustomer}</span><select value={customerId} onChange={(event) => {
+            const id = event.target.value; setCustomerId(id);
+            const customer = customers.find((item) => item.id === id);
+            if (customer) { setCustomerName(customer.name); setCustomerPhone(customer.phone || ''); }
+            else { setCustomerName(''); setCustomerPhone(''); }
+          }} style={inputStyle}><option value="">{t.walkInOption}</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` · ${customer.phone}` : ''}{customer.balanceDue > 0 ? ` · ${rupee(customer.balanceDue)} due` : ''}</option>)}</select></label>}
           <div className="ll-form-row">
-            <label className="ll-field"><span style={{ color: colors.textSoft }}>{t.customer}</span><input value={customerName} onChange={(e) => setCustomerName(e.target.value)} style={inputStyle} /></label>
-            <label className="ll-field"><span style={{ color: colors.textSoft }}>{t.phone}</span><input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} style={inputStyle} /></label>
+            <label className="ll-field"><span style={{ color: colors.textSoft }}>{t.customer}</span><input value={customerName} onChange={(e) => { setCustomerId(''); setCustomerName(e.target.value); }} style={inputStyle} /></label>
+            <label className="ll-field"><span style={{ color: colors.textSoft }}>{t.phone}</span><input value={customerPhone} onChange={(e) => { setCustomerId(''); setCustomerPhone(e.target.value); }} style={inputStyle} /></label>
           </div>
           <div className="ll-form-row ll-form-row-3">
             <label className="ll-field"><span style={{ color: colors.textSoft }}>{t.date}</span><input type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} style={inputStyle} /></label>

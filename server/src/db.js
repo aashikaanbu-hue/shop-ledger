@@ -25,6 +25,14 @@ export async function connectDatabase() {
     ),
     database.collection('invoices').createIndex({ userId: 1, date: -1 }),
     database.collection('invoices').createIndex({ userId: 1, invoiceNumber: 1 }, { unique: true }),
+    database.collection('customers').createIndex({ userId: 1, name: 1 }),
+    database.collection('customers').createIndex({ userId: 1, phone: 1 }),
+    database.collection('customerPayments').createIndex({ userId: 1, customerId: 1, date: -1 }),
+    database.collection('suppliers').createIndex({ userId: 1, name: 1 }),
+    database.collection('suppliers').createIndex({ userId: 1, phone: 1 }),
+    database.collection('supplierPayments').createIndex({ userId: 1, supplierId: 1, date: -1 }),
+    database.collection('purchases').createIndex({ userId: 1, date: -1 }),
+    database.collection('purchases').createIndex({ userId: 1, purchaseNumber: 1 }, { unique: true }),
   ]);
 
   return database;

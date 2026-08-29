@@ -19,6 +19,7 @@ function serialize(invoice) {
   return {
     id: invoice._id.toString(),
     invoiceNumber: invoice.invoiceNumber,
+    customerId: invoice.customerId?.toString() || '',
     customerName: invoice.customerName || 'Walk-in customer',
     customerPhone: invoice.customerPhone || '',
     items: invoice.items.map((item) => ({
@@ -61,7 +62,9 @@ function validateRequest(body) {
   if (discount < 0 || !Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) throw new Error('INVALID_TOTALS');
   const date = body.date ? new Date(body.date) : new Date();
   if (Number.isNaN(date.getTime())) throw new Error('INVALID_DATE');
-  return { quantities, paymentMethod, discount, taxRate, date };
+  const customerId = body.customerId ? objectId(body.customerId) : null;
+  if (body.customerId && !customerId) throw new Error('INVALID_CUSTOMER');
+  return { quantities, paymentMethod, discount, taxRate, date, customerId };
 }
 
 router.get('/', async (request, response, next) => {
@@ -85,6 +88,13 @@ router.post('/', async (request, response, next) => {
     let createdTransaction;
     await session.withTransaction(async () => {
       const database = getDatabase();
+      const customer = validated.customerId
+        ? await database.collection('customers').findOne(
+          { _id: validated.customerId, userId: request.user._id },
+          { session },
+        )
+        : null;
+      if (validated.customerId && !customer) throw new Error('CUSTOMER_NOT_FOUND');
       const productIds = [...validated.quantities.keys()].map((id) => new ObjectId(id));
       const products = await database.collection('products')
         .find({ _id: { $in: productIds }, userId: request.user._id }, { session })
@@ -130,8 +140,9 @@ router.post('/', async (request, response, next) => {
       const invoice = {
         userId: request.user._id,
         invoiceNumber,
-        customerName: String(request.body.customerName || '').trim().slice(0, 120) || 'Walk-in customer',
-        customerPhone: String(request.body.customerPhone || '').trim().slice(0, 30),
+        customerId: customer?._id || null,
+        customerName: customer?.name || String(request.body.customerName || '').trim().slice(0, 120) || 'Walk-in customer',
+        customerPhone: customer?.phone || String(request.body.customerPhone || '').trim().slice(0, 30),
         items,
         subtotal,
         discount,
@@ -148,6 +159,20 @@ router.post('/', async (request, response, next) => {
       };
       const invoiceResult = await database.collection('invoices').insertOne(invoice, { session });
       createdInvoice = { ...invoice, _id: invoiceResult.insertedId };
+      if (customer) {
+        await database.collection('customers').updateOne(
+          { _id: customer._id, userId: request.user._id },
+          {
+            $inc: {
+              totalPurchases: total,
+              invoiceCount: 1,
+              ...(validated.paymentMethod === 'Credit' ? { balanceDue: total } : {}),
+            },
+            $set: { updatedAt: now },
+          },
+          { session },
+        );
+      }
       const transaction = {
         userId: request.user._id,
         type: 'sale',
@@ -183,6 +208,7 @@ router.post('/', async (request, response, next) => {
       return response.status(409).json({ error: `Not enough stock for ${String(error.message).split(':').slice(1).join(':')}.` });
     }
     if (error.message === 'PRODUCT_NOT_FOUND') return response.status(404).json({ error: 'A selected product no longer exists.' });
+    if (error.message === 'CUSTOMER_NOT_FOUND') return response.status(404).json({ error: 'The selected customer no longer exists.' });
     if (String(error.message).startsWith('INVALID_')) return response.status(400).json({ error: 'Enter valid invoice details.' });
     next(error);
   } finally {
@@ -208,6 +234,20 @@ router.delete('/:id', async (request, response, next) => {
         await database.collection('products').updateOne(
           { _id: item.productId, userId: request.user._id },
           { $inc: { stockQuantity: item.quantity }, $set: { updatedAt: new Date() } },
+          { session },
+        );
+      }
+      if (invoice.customerId) {
+        await database.collection('customers').updateOne(
+          { _id: invoice.customerId, userId: request.user._id },
+          {
+            $inc: {
+              totalPurchases: -Number(invoice.total),
+              invoiceCount: -1,
+              ...(invoice.paymentMethod === 'Credit' ? { balanceDue: -Number(invoice.total) } : {}),
+            },
+            $set: { updatedAt: new Date() },
+          },
           { session },
         );
       }
