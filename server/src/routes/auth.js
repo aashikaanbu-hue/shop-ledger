@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import { createAccessToken, publicUser, requireAuth } from '../auth.js';
 import { getDatabase } from '../db.js';
-import { sendPasswordResetEmail } from '../email.js';
+import { EmailDeliveryError, sendPasswordResetEmail } from '../email.js';
 
 const router = express.Router();
 const authLimiter = rateLimit({
@@ -88,7 +88,19 @@ router.post('/forgot-password', async (request, response, next) => {
         { _id: user._id },
         { $set: { resetTokenHash, resetTokenExpiresAt: new Date(Date.now() + 30 * 60 * 1000) } },
       );
-      await sendPasswordResetEmail(email, token);
+      try {
+        await sendPasswordResetEmail(email, token);
+      } catch (error) {
+        await users.updateOne(
+          { _id: user._id, resetTokenHash },
+          { $unset: { resetTokenHash: '', resetTokenExpiresAt: '' } },
+        );
+        if (error instanceof EmailDeliveryError) {
+          console.error('Password reset email could not be delivered.');
+        } else {
+          throw error;
+        }
+      }
     }
 
     return response.json({ message: 'If an account exists for that email, a reset link has been sent.' });
