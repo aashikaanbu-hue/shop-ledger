@@ -43,8 +43,24 @@ Copy `server/.env.example` to `server/.env`. Replace `<db_password>` in
 `MONGODB_URI` with the MongoDB Atlas database-user password. Keep `.env`
 private and never upload it.
 
-Generate a long random value for `JWT_SECRET`. SMTP settings are only required
-for real forgot-password emails.
+Generate a long random value for `JWT_SECRET`. For real forgot-password emails,
+create a verified Brevo sender and configure `BREVO_API_KEY`, `EMAIL_FROM`, and
+`EMAIL_FROM_NAME`. The older SMTP variables remain available as a fallback.
+
+### Production forgot-password email
+
+Add these server-only variables to the Render web service. Never commit the API
+key to GitHub or paste it into frontend code.
+
+```text
+BREVO_API_KEY=<your Brevo API key>
+EMAIL_FROM=<your verified Brevo sender email>
+EMAIL_FROM_NAME=Shop Ledger
+PUBLIC_APP_URL=https://shop-ledger-aashika-preview.steady-maple-2885.chatgpt.site
+```
+
+The API stores only a SHA-256 hash of each one-time reset token. Reset links
+expire after 30 minutes and are removed after a successful password change.
 
 ### 2. Start the backend
 
@@ -102,6 +118,6 @@ Open `http://localhost:5173`.
 
 ## Security
 
-The MongoDB connection string, JWT secret, and SMTP password are server-only
-environment variables. Transactions store an authenticated `userId`, and every
+The MongoDB connection string, JWT secret, Brevo API key, and SMTP password are
+server-only environment variables. Transactions store an authenticated `userId`, and every
 read/update/delete query filters by that user ID.
