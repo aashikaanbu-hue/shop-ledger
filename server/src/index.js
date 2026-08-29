@@ -36,10 +36,7 @@ app.use('/api/transactions', transactionRoutes);
 app.use((_request, response) => response.status(404).json({ error: 'Route not found.' }));
 app.use((error, _request, response, _next) => {
   console.error(error);
-  const message = error.message === 'Password reset email is not configured yet.'
-    ? error.message
-    : 'Server error. Please try again.';
-  response.status(500).json({ error: message });
+  response.status(500).json({ error: 'Server error. Please try again.' });
 });
 
 await connectDatabase();
